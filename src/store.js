@@ -80,25 +80,10 @@ export async function saveDeckVersion(db, bucket, id, html, origin, revision) {
   ];
 
   if (revision) {
-    const row = await db
-      .prepare(
-        "SELECT coalesce(max(seq), 0) AS seq FROM messages WHERE project_id = ?1",
-      )
-      .bind(id)
-      .first();
-    const seq = Number(row?.seq ?? 0);
     const now = Date.now();
     statements.push(
-      db
-        .prepare(
-          "INSERT INTO messages(project_id, seq, role, content, created_at) VALUES(?1, ?2, 'user', ?3, ?4)",
-        )
-        .bind(id, seq + 1, revision.user, now),
-      db
-        .prepare(
-          "INSERT INTO messages(project_id, seq, role, content, created_at) VALUES(?1, ?2, 'assistant', ?3, ?4)",
-        )
-        .bind(id, seq + 2, revision.assistant, now),
+      prepareProjectMessage(db, id, "user", revision.user, now),
+      prepareProjectMessage(db, id, "assistant", revision.assistant, now),
     );
   }
 
@@ -158,15 +143,18 @@ export async function rollbackDeckVersion(db, bucket, id, sourceVersion) {
   return { project: source.project, version };
 }
 
-export async function appendProjectMessage(db, id, role, content) {
-  await db
+function prepareProjectMessage(db, id, role, content, createdAt) {
+  return db
     .prepare(
       `INSERT INTO messages(project_id, seq, role, content, created_at)
        SELECT ?1, coalesce(max(seq), 0) + 1, ?2, ?3, ?4
        FROM messages WHERE project_id = ?1`,
     )
-    .bind(id, role, content, Date.now())
-    .run();
+    .bind(id, role, content, createdAt);
+}
+
+export async function appendProjectMessage(db, id, role, content) {
+  await prepareProjectMessage(db, id, role, content, Date.now()).run();
 }
 
 export async function deleteProjectData(db, bucket, id) {
