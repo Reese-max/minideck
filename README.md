@@ -28,6 +28,30 @@ Wrangler 會記錄已套用的 migration，避免 runner 重複執行 `0002`。�
 BASE=http://127.0.0.1:8787
 ```
 
+## 本機驗證（Local gate）
+
+與 CI `check` job 完全相同的檢查可在本機執行：
+
+```bash
+npm ci
+npm ci --prefix workers/presentation-studio-mcp
+npm run check   # = npm test
+npm run test:worker # bundled V2 MCP + local workerd/D1/R2; no provider transport
+npx playwright install --with-deps chromium
+npm run test:browser # native UI + local workerd/D1/R2; mocked text/Turnstile
+```
+
+V2 Runner 另須安裝其相依套件，執行 `npx wrangler types` 後執行
+`npm run check`；MCP 子專案亦須執行 `npm run check`（含型別檢查）。
+整合來源、驗證範圍及尚未配置的隔離 Preview 計畫見
+[V2 adoption](docs/v2-adoption-2026-10-25.md)。目前既有 Preview workflow
+綁定仍與正式資源共用，已加上讀取憑證前的阻擋檢查；請勿直接部署該設定。
+
+GitHub Actions 自動觸發目前被帳號 Actions budget 阻擋（runner admission
+failure，非程式缺陷）；診斷、恢復選項與本機證據綁定規則見
+[docs/ci-admission.md](docs/ci-admission.md)。本機結果只證明實際跑過的
+產品路徑，不代表雲端 gate 已恢復。
+
 ## 主要端點
 
 | # | 方法與路徑 | 用途 |

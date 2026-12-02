@@ -18,6 +18,9 @@ function editor() {
       querySelectorAll: () => [],
       createElement: (tag) => node(`${tag}-${nodes.size}`),
       append() {}, prepend() {}, replaceChildren() {}, remove() {},
+      setCustomValidity(message) { this.validationMessage = message; },
+      checkValidity() { return !this.validationMessage; },
+      reportValidity() { return this.checkValidity(); },
       setAttribute() {}, getAttribute: () => null, removeAttribute() {},
       addEventListener(event, callback, options) { listeners.set(event, { callback, once: options?.once }); },
       async fire(event) {
