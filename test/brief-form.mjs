@@ -27,6 +27,10 @@ class Element {
     if (!this.children.has(selector)) this.children.set(selector, new Element());
     return this.children.get(selector);
   }
+  querySelectorAll(selector) {
+    const match = this.children.get(selector);
+    return match ? [match] : [];
+  }
   addEventListener(type, listener) { this.listeners.set(type, listener); }
   setAttribute(name, value) { this.attributes.set(name, value); }
   replaceChildren() {}
