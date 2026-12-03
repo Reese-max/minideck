@@ -14,6 +14,7 @@ class Element {
   style = {};
   value = "";
   disabled = false;
+  open = false;
   className = "";
   textContent = "";
   classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
@@ -43,6 +44,8 @@ class Element {
     await Promise.all((this.listeners.get(type) ?? []).map((callback) =>
       callback({ preventDefault() {} })));
   }
+  showModal() { this.open = true; }
+  close() { this.open = false; return this.fire("close"); }
   set srcdoc(value) { this.deckHtml = value; queueMicrotask(() => this.fire("load")); }
 }
 
@@ -87,6 +90,9 @@ async function mount({ project = true, versions = true, revise = done, rollback 
     document.selectors.set('meta[name="turnstile-sitekey"]', meta);
   }
   get("#deck-frame").contentDocument = new Element();
+  nest("#player-preview", "button").type = "button";
+  nest("#player-preview", "iframe");
+  nest("#player-preview", "[data-player-preview-status]");
   let version = versions ? 1 : 0;
   const requests = [];
   const storage = new Map();
@@ -265,7 +271,8 @@ test("chat holds the rollback lock through revision and version-list refresh", a
       return { fails: [], warns: [] };
     },
   });
-  const rollback = get("#version-list").querySelectorAll("button")[0];
+  const rollback = get("#version-list").querySelectorAll("button")
+    .find((item) => item.dataset.version);
   get("#chat-input").value = "縮短標題";
   const pending = button.fire("click");
   await settle();
@@ -291,7 +298,8 @@ test("rollback locks chat and releases controls after success or failure", async
     const { get, button, requests } = await mount({
       rollback: () => new Promise((resolve) => { finish = () => resolve(response()); }),
     });
-    const rollback = get("#version-list").querySelectorAll("button")[0];
+    const rollback = get("#version-list").querySelectorAll("button")
+    .find((item) => item.dataset.version);
     const pending = rollback.fire("click");
     await settle();
     try {
