@@ -39,6 +39,9 @@ class Element {
   dispatch(type) { return this.listeners.get(type)?.({ preventDefault() {} }); }
 }
 
+// 啟動時 app.js 會在 resume() 完成前保持忙碌鎖（#40），送出前先讓它跑完
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 function formHarness() {
   const elements = new Map([...html.matchAll(/\bid="([^"]+)"/g)]
     .map(([, id]) => [`#${id}`, new Element()]));
@@ -86,8 +89,9 @@ test("default brief maxlength reserves the 12-page suffix before typing", () => 
 for (const [, pages] of pageOptions) {
   const suffix = `\n\n請產生 ${pages} 頁。`;
   const limit = 2000 - suffix.length;
-  test(`${pages} pages: maxlength boundary reaches createProject with a 2000-character brief`, () => {
+  test(`${pages} pages: maxlength boundary reaches createProject with a 2000-character brief`, async () => {
     const h = formHarness();
+    await settle();
     h.pages.value = pages;
     h.pages.dispatch("change");
     assert.equal(h.brief.maxLength, limit);
@@ -100,8 +104,9 @@ for (const [, pages] of pageOptions) {
     assert.equal(h.requests[0].turnstileToken, "test-turnstile");
     assert.equal(h.errors.length, 0);
   });
-  test(`${pages} pages: one character over the limit shows an input error and never creates a project`, () => {
+  test(`${pages} pages: one character over the limit shows an input error and never creates a project`, async () => {
     const h = formHarness();
+    await settle();
     h.pages.value = pages;
     h.pages.dispatch("change");
     h.brief.value = "字".repeat(limit + 1);
@@ -134,8 +139,9 @@ test("changing page count flags existing overflow and clearing it restores valid
   assert.match(h.elements.get("#brief-limit").textContent, /1989 \/ 1989/);
 });
 
-test("programmatic overflow is rejected on submit even without an input event", () => {
+test("programmatic overflow is rejected on submit even without an input event", async () => {
   const h = formHarness();
+  await settle();
   h.brief.value = "😀".repeat(995);
   h.form.dispatch("submit");
   assert.equal(h.requests.length, 0);

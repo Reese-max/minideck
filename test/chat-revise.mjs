@@ -34,6 +34,8 @@ class Element {
   get innerHTML() { return this.markup ?? ""; }
   setAttribute() {}
   removeAttribute() {}
+  setCustomValidity(message) { this.validationMessage = message; }
+  checkValidity() { return !this.validationMessage; }
   addEventListener(type, callback) {
     const callbacks = this.listeners.get(type) ?? [];
     callbacks.push(callback);
