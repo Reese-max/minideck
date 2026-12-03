@@ -12,7 +12,9 @@ function editor() {
     const listeners = new Map();
     const element = {
       value: "Fixture", textContent: "", disabled: false, checked: false, open: false,
-      dataset: {}, style: {}, clientWidth: 960, clientHeight: 540,
+      dataset: {}, style: {}, clientWidth: 960, clientHeight: 540, validationMessage: "",
+      setCustomValidity(message) { this.validationMessage = message; },
+      checkValidity() { return !this.validationMessage; },
       classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
       querySelector: (selector) => node(`${key} ${selector}`),
       querySelectorAll: () => [],
